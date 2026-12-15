@@ -30,7 +30,8 @@ bool rawDump = false;
 MMI_STATUS_t Mmi_Status = MMI_SPI_OFF;
 
 // gpiod v2.x variables
-struct gpiod_chip *chip = NULL;
+struct gpiod_chip *chip1 = NULL;
+struct gpiod_chip *chip2 = NULL;
 struct gpiod_line_request *gpio1_request = NULL;
 struct gpiod_line_request *gpio2_request = NULL;
 
@@ -105,8 +106,8 @@ uint8_t cmd[][4] = {
 int setupGpio() {
 	LOGDEBUG( "setup GPIO" );
 	// Open GPIO chip
-	chip = gpiod_chip_open("/dev/gpiochip0");
-	if (!chip)
+	chip1 = gpiod_chip_open(GPIOCHIP1);
+	if (!chip1)
 		return 1;
 	
 	// Configure GPIO1 as input with pull-down (libgpiod v2.x)
@@ -117,7 +118,7 @@ int setupGpio() {
 	
 	settings1 = gpiod_line_settings_new();
 	if (!settings1) {
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip1);
 		return 1;
 	}
 	
@@ -127,14 +128,14 @@ int setupGpio() {
 	line_cfg1 = gpiod_line_config_new();
 	if (!line_cfg1) {
 		gpiod_line_settings_free(settings1);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip1);
 		return 1;
 	}
 	
 	if (gpiod_line_config_add_line_settings(line_cfg1, &offset1, 1, settings1) < 0) {
 		gpiod_line_config_free(line_cfg1);
 		gpiod_line_settings_free(settings1);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip1);
 		return 1;
 	}
 	
@@ -142,22 +143,26 @@ int setupGpio() {
 	if (!req_cfg1) {
 		gpiod_line_config_free(line_cfg1);
 		gpiod_line_settings_free(settings1);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip1);
 		return 1;
 	}
 	
 	gpiod_request_config_set_consumer(req_cfg1, "pin2mmi");
 	
-	gpio1_request = gpiod_chip_request_lines(chip, req_cfg1, line_cfg1);
+	gpio1_request = gpiod_chip_request_lines(chip1, req_cfg1, line_cfg1);
 	
 	gpiod_request_config_free(req_cfg1);
 	gpiod_line_config_free(line_cfg1);
 	gpiod_line_settings_free(settings1);
 	
 	if (!gpio1_request) {
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip1);
 		return 1;
 	}
+	
+	chip2 = gpiod_chip_open(GPIOCHIP2);
+	if (!chip2)
+		return 1;
 	
 	// Configure GPIO2 as output and set to low (libgpiod v2.x)
 	struct gpiod_line_settings *settings2;
@@ -168,7 +173,7 @@ int setupGpio() {
 	settings2 = gpiod_line_settings_new();
 	if (!settings2) {
 		gpiod_line_request_release(gpio1_request);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip2);
 		return 1;
 	}
 	
@@ -179,7 +184,7 @@ int setupGpio() {
 	if (!line_cfg2) {
 		gpiod_line_settings_free(settings2);
 		gpiod_line_request_release(gpio1_request);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip2);
 		return 1;
 	}
 	
@@ -187,7 +192,7 @@ int setupGpio() {
 		gpiod_line_config_free(line_cfg2);
 		gpiod_line_settings_free(settings2);
 		gpiod_line_request_release(gpio1_request);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip2);
 		return 1;
 	}
 	
@@ -196,13 +201,13 @@ int setupGpio() {
 		gpiod_line_config_free(line_cfg2);
 		gpiod_line_settings_free(settings2);
 		gpiod_line_request_release(gpio1_request);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip2);
 		return 1;
 	}
 	
 	gpiod_request_config_set_consumer(req_cfg2, "pin2mmi");
 	
-	gpio2_request = gpiod_chip_request_lines(chip, req_cfg2, line_cfg2);
+	gpio2_request = gpiod_chip_request_lines(chip2, req_cfg2, line_cfg2);
 	
 	gpiod_request_config_free(req_cfg2);
 	gpiod_line_config_free(line_cfg2);
@@ -210,7 +215,7 @@ int setupGpio() {
 	
 	if (!gpio2_request) {
 		gpiod_line_request_release(gpio1_request);
-		gpiod_chip_close(chip);
+		gpiod_chip_close(chip2);
 		return 1;
 	}
 	
@@ -654,8 +659,10 @@ void deInit() {
 		gpiod_line_request_release(gpio1_request);
 	if (gpio2_request)
 		gpiod_line_request_release(gpio2_request);
-	if (chip)
-		gpiod_chip_close(chip);
+	if (chip1)
+		gpiod_chip_close(chip1);
+	if (chip2)
+		gpiod_chip_close(chip2);
 	
 }
 

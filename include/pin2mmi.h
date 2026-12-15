@@ -4,8 +4,29 @@
 #include <stdint.h>
 #include <linux/fb.h>
 
-#define UART_DEVICE "/dev/ttyAMA0" // or /dev/serial0
-#define SPI_DEVICE "/dev/spidev0.0"
+// Hardware definitions
+#if defined(RADXA) // Radxa Zero 3W 
+	#define UART_DEVICE "/dev/ttyS2" 
+	#define SPI_DEVICE "/dev/spidev3.0"
+	#define GPIOCHIP2 "/dev/gpiochip3"
+	#define GPIO2 17
+	#define GPIOCHIP1 "/dev/gpiochip4"
+	#define GPIO1 25
+#elif defined(ORANGE) // Orange Pi Zero 2W
+	#define UART_DEVICE "/dev/ttyS0" 
+	#define SPI_DEVICE "/dev/spidev1.0"
+	#define GPIOCHIP2 "/dev/gpiochip1"
+	#define GPIO2 262
+	#define GPIOCHIP1 "/dev/gpiochip1"
+	#define GPIO1 233
+#else	// Raspberry Pi  
+	#define UART_DEVICE "/dev/ttyAMA0" 
+	#define SPI_DEVICE "/dev/spidev0.0"
+	#define GPIOCHIP2 "/dev/gpiochip0"
+	#define GPIO2 25
+	#define GPIOCHIP1 "/dev/gpiochip0"
+	#define GPIO1 7
+#endif
 
 #define BITS_PER_CHANNEL 6
 
@@ -33,8 +54,6 @@
 
 #define HEADER_SIZE 4
 #define TX_BUFFER_SIZE 256
-#define GPIO2 25
-#define GPIO1 7
 
 typedef struct rgb24 {
 	unsigned char red;
