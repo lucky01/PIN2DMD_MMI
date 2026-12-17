@@ -81,7 +81,8 @@ typedef struct {
 	int is_running;
 } spi_transfer_t;
 
-uint32_t spi_speed = 22000000; // 20 MHz
+uint32_t spi_speed_rxtx = 22000000; // 20 MHz
+uint32_t spi_speed_txonly = 40000000; // 40 MHz
 uint8_t spi_bits = 8;
 
 void *spi_background_transfer( void *arg ) {
@@ -111,7 +112,7 @@ void *spi_background_transfer( void *arg ) {
 	size_t total_received = 0;
 
 	struct spi_ioc_transfer tr;
-	tr.speed_hz = spi_speed;
+	tr.speed_hz = spi_speed_rxtx;
 	tr.bits_per_word = spi_bits;
 	tr.delay_usecs = 0;
 	tr.len = CHUNK_SIZE;
@@ -137,6 +138,7 @@ void *spi_background_transfer( void *arg ) {
 			pthread_mutex_lock(&transfer->lock);
 			pthread_cond_signal(&transfer->signal);
 			pthread_mutex_unlock(&transfer->lock);
+			tr.speed_hz = spi_speed_txonly;
 		}
 		total_received += CHUNK_SIZE;
 	}
