@@ -350,7 +350,7 @@ void readSpi( uint8_t* rxBuffer, int len ) {
 	memset( spirxbuf, 0, CHUNK_SIZE );
 
 	// Prepare SPI transfer structure
-	struct spi_ioc_transfer transfer;
+	struct spi_ioc_transfer transfer = {0};
 	transfer.bits_per_word = bits;
 	transfer.delay_usecs = 0;
 	transfer.len = CHUNK_SIZE;
@@ -363,7 +363,7 @@ void readSpi( uint8_t* rxBuffer, int len ) {
 	size_t total_read = 0;
 	int ret = 0;
 	while( total_read < DISPLAYBUFFER_SIZE ) {
-		if( total_read >= RX_BUFFER_SIZE && total_read < 2 * RX_BUFFER_SIZE )
+		if( (len > RX_BUFFER_SIZE) || (total_read >= RX_BUFFER_SIZE && total_read < 2 * RX_BUFFER_SIZE) )
 			transfer.speed_hz = speed_rxtx;
 		else
 			transfer.speed_hz = speed_txonly;
