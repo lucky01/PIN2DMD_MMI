@@ -297,7 +297,8 @@ void readUart( uint8_t* TransferBuffer, int len ) {
 	}
 }
 
-uint32_t speed = 22000000; // 20 MHz
+uint32_t speed_txonly = 40000000; // 40 MHz
+uint32_t speed_rxtx = 22000000; // 20 MHz
 uint8_t bits = 8;
 
 int setupSpi() {
@@ -326,7 +327,7 @@ int setupSpi() {
 	}
 
 	// Configure speed
-	ret = ioctl( spi_fd, SPI_IOC_WR_MAX_SPEED_HZ, &speed );
+	ret = ioctl( spi_fd, SPI_IOC_WR_MAX_SPEED_HZ, &speed_txonly );
 	if( ret < 0 ) {
 		perror( "Failed to set max speed" );
 		return -1;
@@ -350,7 +351,6 @@ void readSpi( uint8_t* rxBuffer, int len ) {
 
 	// Prepare SPI transfer structure
 	struct spi_ioc_transfer transfer;
-	transfer.speed_hz = speed;
 	transfer.bits_per_word = bits;
 	transfer.delay_usecs = 0;
 	transfer.len = CHUNK_SIZE;
@@ -363,6 +363,11 @@ void readSpi( uint8_t* rxBuffer, int len ) {
 	size_t total_read = 0;
 	int ret = 0;
 	while( total_read < DISPLAYBUFFER_SIZE ) {
+		if( total_read >= RX_BUFFER_SIZE && total_read < 2 * RX_BUFFER_SIZE )
+			transfer.speed_hz = speed_rxtx;
+		else
+			transfer.speed_hz = speed_txonly;
+
 		// Perform SPI transfer
 		ret = ioctl( spi_fd, SPI_IOC_MESSAGE( 1 ), &transfer );
 		if( ret < 0 ) {
@@ -395,8 +400,7 @@ void transferSpi( uint8_t* txBuffer, uint8_t* rxBuffer ) {
 	size_t total_received = 0;
 
 	// Prepare SPI transfer structure
-	struct spi_ioc_transfer transfer;
-	transfer.speed_hz = speed;
+	struct spi_ioc_transfer transfer = {0};
 	transfer.bits_per_word = bits;
 	transfer.delay_usecs = 0;
 	transfer.len = CHUNK_SIZE;
@@ -410,6 +414,11 @@ void transferSpi( uint8_t* txBuffer, uint8_t* rxBuffer ) {
 		if (txBuffer != NULL){
 			memcpy( spitxbuf, txBuffer + total_received, CHUNK_SIZE );
 		}
+
+		if( total_received >= RX_BUFFER_SIZE && total_received < 2 * RX_BUFFER_SIZE )
+			transfer.speed_hz = speed_rxtx;
+		else
+			transfer.speed_hz = speed_txonly;
 
 		// Perform SPI transfer
 		int ret = ioctl( spi_fd, SPI_IOC_MESSAGE( 1 ), &transfer );

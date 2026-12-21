@@ -111,8 +111,8 @@ void *spi_background_transfer( void *arg ) {
 	
 	size_t total_received = 0;
 
-	struct spi_ioc_transfer tr;
-	tr.speed_hz = spi_speed_rxtx;
+	struct spi_ioc_transfer tr = {0};
+	tr.speed_hz = spi_speed_txonly;
 	tr.bits_per_word = spi_bits;
 	tr.delay_usecs = 0;
 	tr.len = CHUNK_SIZE;
@@ -126,8 +126,11 @@ void *spi_background_transfer( void *arg ) {
 		if (transfer->tx_buffer != NULL){
 			memcpy( spitxbuf, txbuf + total_received, CHUNK_SIZE );
 		}
+		if( total_received >= RX_BUFFER_SIZE && total_received < 2 * RX_BUFFER_SIZE )
+			tr.speed_hz = spi_speed_rxtx;
+		else
+			tr.speed_hz = spi_speed_txonly;
 
-		// Perform SPI transfer
 		int ret = ioctl( spi_fd, SPI_IOC_MESSAGE( 1 ), &tr );
 		if( ret < 0 ) {
 			LOGERROR( "spi transfer failed" );
@@ -138,7 +141,6 @@ void *spi_background_transfer( void *arg ) {
 			pthread_mutex_lock(&transfer->lock);
 			pthread_cond_signal(&transfer->signal);
 			pthread_mutex_unlock(&transfer->lock);
-			tr.speed_hz = spi_speed_txonly;
 		}
 		total_received += CHUNK_SIZE;
 	}
